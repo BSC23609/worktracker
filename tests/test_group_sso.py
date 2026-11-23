@@ -30,3 +30,13 @@ def test_group_sso(client, db, monkeypatch):
     assert r.headers["location"] == "/"
     monkeypatch.delenv("GROUP_SSO_SECRET")
     assert "not set up" in client.get("/auth/sso", params={"token": _tok("ravi@bharatsteels.in")}).text
+
+
+def test_group_sso_inside_hub_tab(client, db, monkeypatch):
+    """Opened in a hub tab: the session cookie is SameSite=None + Partitioned, and only the hub may frame the app."""
+    monkeypatch.setenv("GROUP_SSO_SECRET", SECRET)
+    r = client.get("/auth/sso", params={"token": _tok("ravi@bharatsteels.in"), "embed": "1"}, follow_redirects=False)
+    assert r.status_code == 303
+    sc = r.headers["set-cookie"]
+    assert "SameSite=None" in sc and "Partitioned" in sc and "Secure" in sc
+    assert "app.thebharatsteelgroup.com" in r.headers["content-security-policy"]

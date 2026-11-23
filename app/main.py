@@ -13,6 +13,15 @@ from .routes import checks, cron, web
 
 app = FastAPI(title=config.APP_NAME)
 
+
+@app.middleware("http")
+async def _hub_frame(request: Request, call_next):
+    # The group hub (app.thebharatsteelgroup.com) may show Work Tracker in its own tabs; no other site may frame it.
+    resp = await call_next(request)
+    resp.headers["Content-Security-Policy"] = ("frame-ancestors 'self' https://app.thebharatsteelgroup.com "
+                                               "https://bsg-hub-one.vercel.app")
+    return resp
+
 # Self-heal the schema on boot: create any missing tables and add any missing
 # columns. Best-effort and idempotent, so a deploy fixes an out-of-date DB
 # without needing the Neon console.

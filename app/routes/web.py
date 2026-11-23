@@ -136,6 +136,12 @@ def group_sso(request: Request, token: str = "", next: str = "", db: Session = D
     target = next if (next.startswith("/") and not next.startswith("//")) else "/"
     resp = RedirectResponse(target, status_code=303)
     resp.headers["Referrer-Policy"] = "no-referrer"
+    if request.query_params.get("embed") == "1":
+        # In a tab inside the group hub the browser only keeps a SameSite=None + Partitioned cookie
+        # (sent only while the hub is the page around Work Tracker, so no other site can use it).
+        resp.headers.append("set-cookie", f"{config.SESSION_COOKIE}={make_session_token(user.id)}; "
+                                          f"Max-Age={config.SESSION_MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned")
+        return resp
     resp.set_cookie(config.SESSION_COOKIE, make_session_token(user.id),
                     max_age=config.SESSION_MAX_AGE, httponly=True,
                     samesite="lax", secure=config.COOKIE_SECURE, path="/")
