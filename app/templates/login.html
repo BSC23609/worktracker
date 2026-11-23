@@ -29,4 +29,5 @@
   {% include "_companies.html" %}
 </main>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<script>/* group hub: tell the hub this app is asking for a sign-in inside its tab */ try { if (window.top !== window.self) window.parent.postMessage({ bsg: "login" }, "*"); } catch (e) {}</script>
 </body></html>
