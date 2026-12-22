@@ -708,8 +708,14 @@ def create_user(name: str = Form(...), email: str = Form(""), emp_code: str = Fo
         return _flash("/master", "Give an email or an employee code so they can log in.", ok=False)
     if role not in ROLES:
         role = "user"
-    if email and db.scalar(select(User).where(func.lower(User.email) == email)):
-        return _flash("/master", "A user with that email already exists.", ok=False)
+    if email:
+        holder = db.scalar(select(User).where(func.lower(User.email) == email))
+        if holder and holder.active:
+            return _flash("/master", f"That email is already in use by {holder.name}. "
+                          "Deactivate them first to reuse it.", ok=False)
+        if holder:  # held by an inactive user -> free it for the new person
+            holder.email = None
+            db.flush()
     if emp_code and db.scalar(select(User).where(func.upper(User.emp_code) == emp_code)):
         return _flash("/master", "A user with that employee code already exists.", ok=False)
     db.add(User(name=name.strip(), email=email or None, emp_code=emp_code or None,
@@ -722,7 +728,7 @@ def create_user(name: str = Form(...), email: str = Form(""), emp_code: str = Fo
 
 
 @router.post("/master/users/{user_id}/update")
-def update_user(user_id: int, name: str = Form(...), emp_code: str = Form(""),
+def update_user(user_id: int, name: str = Form(...), email: str = Form(""), emp_code: str = Form(""),
                 whatsapp: str = Form(""), role: str = Form("user"), active: str = Form("off"),
                 wants_admin_digest: str = Form("off"), can_daily_checks: str = Form("off"),
                 admin: User = Depends(require_superadmin), db: Session = Depends(get_db)):
@@ -739,12 +745,24 @@ def update_user(user_id: int, name: str = Form(...), emp_code: str = Form(""),
         if not others:
             return _flash("/master", "At least one active superadmin must remain.", ok=False)
     emp_code = emp_code.strip().upper()
+    email = email.strip().lower()
     if emp_code:
         clash = db.scalar(select(User).where(func.upper(User.emp_code) == emp_code, User.id != u.id))
         if clash:
             return _flash("/master", "That employee code is already in use.", ok=False)
-    if not emp_code and not u.email:
-        return _flash("/master", "This user has no email, so an employee code is required.", ok=False)
+    # A blank email box means "leave as-is", so the user keeps their login id.
+    if not emp_code and not (email or u.email):
+        return _flash("/master", "Give an email or an employee code so they can log in.", ok=False)
+    # Email reassignment: typing an email that an INACTIVE user holds moves it here.
+    if email and email != (u.email or ""):
+        holder = db.scalar(select(User).where(func.lower(User.email) == email, User.id != u.id))
+        if holder and holder.active:
+            return _flash("/master", f"That email is already in use by {holder.name}. "
+                          "Deactivate them first to reuse it.", ok=False)
+        if holder:  # inactive holder -> free it
+            holder.email = None
+            db.flush()
+        u.email = email
     u.name = name.strip() or u.name
     u.emp_code = emp_code or None
     u.whatsapp = notifications.normalise_whatsapp(whatsapp)

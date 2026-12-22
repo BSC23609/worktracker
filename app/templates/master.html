@@ -49,7 +49,7 @@ and must change it on first login.</p>
   <tr>
     <td><input form="edit-{{ u.id }}" name="name" value="{{ u.name }}" style="min-width:120px"></td>
     <td><input form="edit-{{ u.id }}" name="emp_code" value="{{ u.emp_code or '' }}" style="min-width:90px"></td>
-    <td class="help">{{ u.email or '—' }}</td>
+    <td><input form="edit-{{ u.id }}" type="email" name="email" value="{{ u.email or '' }}" placeholder="—" style="min-width:150px"></td>
     <td><input form="edit-{{ u.id }}" name="whatsapp" value="{{ u.whatsapp or '' }}" style="min-width:110px"></td>
     <td>
       <select form="edit-{{ u.id }}" name="role" style="min-width:115px">
@@ -97,6 +97,7 @@ and must change it on first login.</p>
   </tbody>
 </table>
 </div>
+<p class="help" style="margin-top:8px">To move an email to another person, first free it: untick <b>Active</b> on its current holder and Save, then type that email into the new person's row and Save. An email can belong to only one active user at a time.</p>
 <p class="help">Email is optional &mdash; a user with only an employee code logs in with that code.
 <strong>Admin digest</strong> (superadmins only) controls whether they get the daily consolidated
 list; their own task digest is unaffected. <strong>Daily checks</strong> lets a user (the trainees) see and use
